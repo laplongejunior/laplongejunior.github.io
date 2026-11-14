@@ -19,6 +19,7 @@ html, body {
 <body>
 <input type="number" id="minYear" value="2027"></input>
 <input type="number" id="maxYear" value="2040"></input>
+<input type="checkbox" id="legacyHol">Legacy format</input>
 <button id="outlook">Click here to generate</button>
 <br/>
 <label>Outlook code</label>
@@ -50,6 +51,7 @@ D.getElementById('outlook').addEventListener('click', function(){
 	
 	var MIN_YEAR = Number(D.getElementById('minYear').value);
 	var MAX_YEAR = Number(D.getElementById('maxYear').value);
+	var LEGACY = Number(D.getElementById('legacyHol').checked);
 	
 	var holiday = new Array();
 	holiday.push(["Jour de l'an",1,1]);
@@ -64,38 +66,51 @@ D.getElementById('outlook').addEventListener('click', function(){
 	regulatory.push(["Jour des morts",11,2]);
 	regulatory.push(["Fête du roi",11,15]);
 	regulatory.push(["Après-noël",12,26]);
-	for (var day = 27; day <= 31; day++)
-		regulatory.push(["Comp. fin d'année",12,day]);
+	//for (var day = 27; day <= 31; day++)
+		//regulatory.push(["Comp. fin d'année",12,day]);
+	regulatory.push(["Comp. fin d'année",12,27,5]);
 	
 	var _addDays = function(date,days) {
-		var date = new Date(date.valueOf());
+		date = new Date(date.valueOf());
 		date.setDate(date.getDate() + days);
 		return date;
 	};
 	
 	var _detectEqualDate = function(date,map) {
 		for (var key of map.keys())
-			if (holiDate-key === 0)
+			if (date===key[1])
 				return true;
 		return false;
+	};
+	
+	//
+	var _storeHoliday = function(year,map,name,array) {
+		var date = new Date(year, data[1]-1, data[2]);
+		var end = (array.length < 4)?undefined:_addDays(date,array[3]);
+		_storeISO(result,name,date,end);
+		return date;
+	}
+	// Automatically stores an end date (matching the start date if alone)
+	var _storeISO = function(map,value,start,end) {
+		if (!end) end = _addDays(start,1);
+		map.set(start.toISOString().split("T")[0],new Array(value,start,end));
 	};
 	
 	var result = new Map();
 	for (var year = MIN_YEAR; year <= MAX_YEAR; year++) {
 		var easterMonday = getEaster(year);
 		// Holy friday is included in Outlook, but is not a legal holiday
-		result.set(easterMonday,"Lundi de Pâques");
-		result.set(_addDays(easterMonday,49),"Lundi de Pentecôte");		
-		result.set(_addDays(easterMonday,38),"Ascension");
-		result.set(_addDays(easterMonday,39),"?Pont de l'Ascension");
+		_storeISO(result,"Lundi de Pâques",easterMonday);
+		_storeISO(result,"Lundi de Pentecôte",_addDays(easterMonday,49));
+		_storeISO(result,"Ascension",_addDays(easterMonday,38));
+		_storeISO(result,"?Pont de l'Ascension",_addDays(easterMonday,39));
 		
 		for (var data of regulatory)
-			result.set(new Date(year, data[1]-1, data[2]), "*"+data[0]);
+			_storeHoliday(year,result,"*"+data[0],data);
 
 		var bridgeDay = undefined;
 		for (var data of holiday) {
-			var holiDate = new Date(year, data[1]-1, data[2]);
-			result.set(holiDate, data[0]);
+			var holiDate = _storeHoliday(year,result,data[0],data);
 			
 			var dayOfWeek = holiDate.getDay();
 			if (dayOfWeek == 4) holiDate = _addDays(holiDate, 1);
@@ -110,21 +125,42 @@ D.getElementById('outlook').addEventListener('click', function(){
 				continue;
 			}
 			
-			var length = result.length;
-			result.set(holiDate,"?Pont PROVISOIRE");
+			//var length = result.length;
+			_storeISO(result,"?Pont PROVISOIRE",holiDate);
 			// Only one extra bridge day along the one of Ascension since the year 2027
 			if (bridgeDay) {
-				result.set(bridgeDay,"?Pont PROVISOIRE");
+				_storeISO(result,"?Pont PROVISOIRE",bridgeDay);
 				bridgeDay = null;
 			}
 		}
 		if (bridgeDay)
-			result.set(bridgeDay,"?Pont auto-validé");
+			_storeISO(result,"?Pont auto-validé",bridgeDay);
 	}
+	
+	var _noTimeZone = function(date) {
+		return date.getFullYear()+_twoPad(date.getMonth()+1)+_twoPad(date.getDate())+"T"+_twoPad(date.getHours())+_twoPad(date.getMinutes())+_twoPad(date.getSeconds());
+	};
+	var _twoPad = function(str) {
+		str = "00"+str;
+		return str.substring(str.length-2);
+	};
 
-	var txt = "[Belgique] 212";
-	for (var [date,name] of new Map([...result.entries()].sort(function(a,b){return a[0]-b[0];})))
-		txt += "\n"+name+","+date.getFullYear()+"/"+(date.getMonth()+1)+"/"+date.getDate();
+	var txt = LEGACY ? "[Belgique] 212" : "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//laplongejunior//individual//FR";
+	for (var [key,value] of new Map([...result].sort())) {
+		var name = value[0], start = value[1], end = value[2];
+		
+		if (!LEGACY)
+			txt += "\nBEGIN:VEVENT\nSUMMARY:"+name
+			+""+"\nDTSTART;VALUE=DATE:"+_noTimeZone(start)
+			+"\nDTEND;VALUE=DATE:"+_noTimeZone(end)
+			+"\nCATEGORIES:Holiday\nTRANSP;VALUE=OPAQUE\nEND:VEVENT";
+			
+		else
+			for (var d = new Date(start.valueOf()); d < end; d.setDate(d.getDate() + 1))
+				txt += "\n"+name+","+d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate();
+	}
+	if (!LEGACY) txt += "\nEND:VCALENDAR";
+	
 	D.getElementById('output').value = txt;
 });
 </script>
