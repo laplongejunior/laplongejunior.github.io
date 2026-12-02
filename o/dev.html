@@ -113,8 +113,8 @@ D.getElementById('outlook').addEventListener('click', function(){
 			var holiDate = _storeHoliday(year,result,data[0],data);
 			
 			var dayOfWeek = holiDate.getDay();
-			if (dayOfWeek == 4) holiDate = _addDays(holiDate, 1);
-			else if (dayOfWeek == 2) holiDate = _addDays(holiDate, -1);
+			if (dayOfWeek === 4) holiDate = _addDays(holiDate, 1);
+			else if (dayOfWeek === 2) holiDate = _addDays(holiDate, -1);
 			else continue;
 			
 			// Not explicitely listed in instructions, but a bridge day must land on a working day
