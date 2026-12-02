@@ -155,12 +155,12 @@ D.getElementById('outlook').addEventListener('click', function(){
 			continue;
 		}
 		
-		var startDT = _noTimeZone(start), endDT = _noTimeZone(end);
+		var startDT = _noTimeZone(start), endDT = _noTimeZone(_addDays(end,1));
 		txt += "\nBEGIN:VEVENT\nSUMMARY:"+name
 			+"\nDTSTART;VALUE=DATE:"+_noTimeZone(start);
 		
 		if (startDT !== endDT)
-			txt += "\nDTEND;VALUE=DATE:"+_noTimeZone(end);
+			txt += "\nDTEND;VALUE=DATE:"+endDT;
 		txt += "\nCATEGORIES:Holiday\nTRANSP;VALUE=OPAQUE\nEND:VEVENT";
 	}
 	if (!LEGACY) txt += "\nEND:VCALENDAR";
