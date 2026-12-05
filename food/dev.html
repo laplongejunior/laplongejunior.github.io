@@ -79,10 +79,12 @@ iframe {
 <!--<iframe class="fb" data-id="Ilvialerestaurants" data-link></iframe>-->
 <!-- Centre culturel du chef-lieu -->
 <iframe class="fb" data-id="ccblc" data-link data-event></iframe>
-<!-- Cantine -->
-<iframe class="fb" data-id="lunchgarden.be" data-link></iframe>
 <!-- McDonald's McDonaldsBelgique -->
 <iframe class="fb" data-id="100032848131840" data-link></iframe>
+<!-- Cantine -->
+<iframe class="fb" data-id="lunchgarden.be" data-link></iframe>
+<!-- Cantine Locale -->
+<iframe class="fb" data-id="Lunch-Garden-Soignies-100064008016582" data-link></iframe>
 	
 <!-- Foire du midi -->
 <iframe class="fb" data-id="foiredumidibxl" data-link></iframe>
@@ -137,7 +139,8 @@ addEventListener('load', ()=>{
 	});
 
 	let script = document.createElement("script");
-	script.src("//www.instagram.com/embed.js");
+	// Crashes the whole page
+	//script.src("//www.instagram.com/embed.js");
 	document.head.append(script);
 
 	// CSS already takes care of making correct columns, we simply need to make the contained element matches the columns
