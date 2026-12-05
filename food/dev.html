@@ -139,8 +139,7 @@ addEventListener('load', ()=>{
 	});
 
 	let script = document.createElement("script");
-	// Crashes the whole page
-	//script.src("//www.instagram.com/embed.js");
+	script.src = "//www.instagram.com/embed.js";
 	document.head.append(script);
 
 	// CSS already takes care of making correct columns, we simply need to make the contained element matches the columns
